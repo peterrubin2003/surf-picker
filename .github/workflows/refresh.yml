@@ -1,0 +1,43 @@
+name: Refresh forecast and deploy
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 */3 * * *"   # about every three hours
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pull the latest forecast
+        continue-on-error: true
+        run: python3 tools/refresh.py spots.json data
+      - name: Save the forecast in the repo
+        continue-on-error: true
+        run: |
+          git config user.name "surf-picker-bot"
+          git config user.email "surf-picker-bot@users.noreply.github.com"
+          git add data
+          git diff --cached --quiet || git commit -m "Refresh forecast"
+          git push
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+      - id: deploy
+        uses: actions/deploy-pages@v4

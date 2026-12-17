@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>San Diego surf picker</title>
+<meta name="description" content="Daily surf report for San Diego County: the best break for each time of day, with the reasons.">
+<meta name="theme-color" content="#e4eff3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#09171e" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Surf picker">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sofia+Sans:ital,wght@0,400;0,600;0,700;1,400&family=Sofia+Sans+Condensed:ital,wght@0,600;0,700;1,700&family=Sofia+Sans+Extra+Condensed:wght@700;800&display=swap" rel="stylesheet">
+<style>
+/* Plan: a nautical chart you can read at dawn. Pale shallow-water ground, white "deep water" panels, chart-magenta notes,
+   break names in slanted type the way charts letter water features. One column, phone first, three views. */
+:root{--water:#e4eff3;--deep:#fff;--ink:#0f232e;--soft:#4a6370;--line:#c2d4db;--buff:#f1e5b0;--mark:#a50f69;
+  --good:#2a973c;--mid:#cf9413;--low:#c5553c;
+  --r-flat:#93a1aa;--r-poor:#7b8d99;--r-poorfair:#5c84a2;--r-fair:#2684ab;--r-fairgood:#12917d;--r-good:#2a973c;--r-firing:#db6200;
+  --d0:#9bcce1;--d1:#b6daea;--d2:#cde6f0;--d3:#e0f0f5;--d4:#eff7fa;--d5:#ffffff;--land:#f1e5b0;--contour:#7ea8ba;
+  --f-num:"Sofia Sans Extra Condensed","Arial Narrow",sans-serif;--f-name:"Sofia Sans Condensed","Arial Narrow",sans-serif;--f-body:"Sofia Sans",system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--water:#09171e;--deep:#10232d;--ink:#e2edf1;--soft:#90a9b5;--line:#24404d;--buff:#3a3820;--mark:#ff74c0;
+  --good:#33a847;--mid:#e0a526;--low:#de6a50;
+  --d0:#2f7694;--d1:#265f79;--d2:#1e4c62;--d3:#173c4e;--d4:#122f3d;--d5:#0c212b;--land:#3a3820;--contour:#4a7d93;
+  --r-flat:#5d6c75;--r-poor:#647682;--r-poorfair:#4f7896;--r-fair:#2d8fb8;--r-fairgood:#17a08a;--r-good:#33a847;--r-firing:#ee7411}}
+:root[data-theme="dark"]{color-scheme:dark;--water:#09171e;--deep:#10232d;--ink:#e2edf1;--soft:#90a9b5;--line:#24404d;--buff:#3a3820;--mark:#ff74c0;
+  --good:#33a847;--mid:#e0a526;--low:#de6a50;
+  --d0:#2f7694;--d1:#265f79;--d2:#1e4c62;--d3:#173c4e;--d4:#122f3d;--d5:#0c212b;--land:#3a3820;--contour:#4a7d93;
+  --r-flat:#5d6c75;--r-poor:#647682;--r-poorfair:#4f7896;--r-fair:#2d8fb8;--r-fairgood:#17a08a;--r-good:#33a847;--r-firing:#ee7411}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--water);color:var(--ink);font:400 16px/1.45 var(--f-body);font-variant-numeric:tabular-nums}
+main{max-width:560px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(56px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));display:flex;flex-direction:column;gap:18px}
+h1,h2,h3,h4,p,dl,dd,ol,ul,figure{margin:0;padding:0}
+h2{font:700 13px/1.2 var(--f-body);letter-spacing:.09em;text-transform:uppercase;color:var(--soft)}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left}
+:focus-visible{outline:2px solid var(--mark);outline-offset:2px}
+[hidden]{display:none!important}
+.panel{background:var(--deep);border:1px solid var(--line);border-radius:10px}
+.view{display:flex;flex-direction:column;gap:20px}
+.sect{display:flex;flex-direction:column;gap:10px}
+.sect>.hd{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.sect>.hd span{font-size:13px;color:var(--soft)}
+.chip{display:inline-block;min-width:42px;text-align:center;background:var(--r,var(--r-flat));color:#fff;border-radius:6px;padding:4px 7px;font:800 22px/1 var(--f-num)}
+.pills{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px}
+.pills::-webkit-scrollbar{display:none}
+.pills button{flex:0 0 auto;padding:7px 12px;border-radius:999px;border:1px solid var(--line);font-weight:600;font-size:14px;color:var(--soft);background:var(--deep)}
+.pills button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--deep)}
+.pills.quiet button{font-size:13px;padding:6px 11px}
+.pills.quiet button[aria-pressed="true"]{background:var(--deep);border-color:var(--mark);color:var(--mark)}
+.empty{padding:14px;color:var(--soft);font-size:14px}
+.r-flat{--r:var(--r-flat)}.r-poor{--r:var(--r-poor)}.r-poorfair{--r:var(--r-poorfair)}.r-fair{--r:var(--r-fair)}.r-fairgood{--r:var(--r-fairgood)}.r-good{--r:var(--r-good)}.r-firing{--r:var(--r-firing)}
+.l-good{--l:var(--good)}.l-mid{--l:var(--mid)}.l-low{--l:var(--low)}.l-na{--l:var(--line)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<main>
+
+<style>
+.mast{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
+.mast h1{font:800 38px/.9 var(--f-num);letter-spacing:.01em;text-transform:uppercase}
+.mast .kicker{font:700 12px/1.2 var(--f-body);letter-spacing:.09em;text-transform:uppercase;color:var(--mark);margin-bottom:6px}
+.mast .stamp{text-align:right;font-size:13px;line-height:1.3;color:var(--soft);white-space:nowrap}
+.mast .stamp b{display:block;color:var(--ink);font-weight:600}
+.tabs{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:10px;background:var(--deep);padding:3px;gap:3px}
+.tabs button{text-align:center;padding:9px 8px;border-radius:7px;font-weight:700;font-size:15px;color:var(--soft)}
+.tabs button[aria-selected="true"]{background:var(--ink);color:var(--deep)}
+.banner{display:none;padding:10px 12px;border-radius:8px;background:var(--buff);font-size:14px}
+.banner.on{display:block}
+</style>
+<header class="mast">
+  <div>
+    <p class="kicker">San Diego County, shortboard</p>
+    <h1>Surf picker</h1>
+  </div>
+  <p class="stamp"><b id="water"></b><span id="updated">Loading forecast</span></p>
+</header>
+<nav class="tabs" role="tablist" aria-label="Views">
+  <button type="button" role="tab" id="tab-report" aria-selected="true">Daily report</button>
+  <button type="button" role="tab" id="tab-breaks" aria-selected="false">Break guide</button>
+</nav>
+<p class="banner" id="banner" role="status"></p>
+
+<!-- ================= daily report ================= -->
+<div class="view" id="v-report">
+
+<style>
+.call{padding:16px 14px;display:flex;flex-direction:column;gap:12px;border-left:5px solid var(--r,var(--line))}
+.call .eyebrow{font:700 12px/1.2 var(--f-body);letter-spacing:.09em;text-transform:uppercase;color:var(--mark)}
+.call h3{font:700 27px/1.08 var(--f-name);text-wrap:balance}
+.call h3 i{font-style:italic}
+.brief{display:grid;grid-template-columns:52px 1fr;gap:8px 12px;font-size:14.5px}
+.brief dt{font:700 11px/1.7 var(--f-body);letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}
+.brief dd{min-width:0}
+</style>
+<div class="pills" id="days" role="group" aria-label="Day"></div>
+<section class="panel call" id="call" aria-live="polite"><p class="eyebrow">Daily report</p><p class="empty" style="padding:0">Waiting for forecast data.</p></section>
+
+<style>
+.deck{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin:0 -16px;padding:2px 16px;scroll-padding:0 16px;position:relative}
+.deck::-webkit-scrollbar{display:none}
+.card{flex:0 0 88%;min-width:0;scroll-snap-align:center;padding:14px 14px 8px;display:flex;flex-direction:column;gap:10px}
+.card .top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.card .time{font:800 36px/.95 var(--f-num);text-transform:uppercase}
+.card .part{font:700 12px/1.2 var(--f-body);letter-spacing:.09em;text-transform:uppercase;color:var(--soft)}
+.trio{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:9px 0}
+.trio div{min-width:0}
+.trio dt{font:700 10.5px/1.2 var(--f-body);letter-spacing:.09em;text-transform:uppercase;color:var(--soft)}
+.trio dd{font:700 19px/1.05 var(--f-name);margin-top:2px}
+.trio dd small{display:block;font:400 12px/1.25 var(--f-body);color:var(--soft);margin-top:2px}
+.top3{display:flex;flex-direction:column}
+.top3 button{display:grid;grid-template-columns:16px 1fr auto;gap:9px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);width:100%}
+.top3 .rk{font:700 14px/1 var(--f-name);color:var(--soft)}
+.top3 .nm{font:italic 700 21px/1.05 var(--f-name);min-width:0}
+.top3 .nm small{display:block;font:400 13px/1.3 var(--f-body);color:var(--soft);margin-top:2px}
+.skip{font-size:13px;color:var(--soft);padding:2px 0 6px}
+.skip b{color:var(--ink);font-weight:600}
+.decknav{display:flex;justify-content:space-between;gap:10px}
+.decknav button{padding:8px 14px;border:1px solid var(--line);border-radius:8px;background:var(--deep);font-weight:600;font-size:14px}
+.decknav button:disabled{opacity:.4;cursor:default}
+</style>
+<section class="sect" aria-labelledby="deck-h">
+  <div class="hd"><h2 id="deck-h">Through the day</h2><span>Swipe for other times</span></div>
+  <div class="pills quiet" id="slotchips" role="group" aria-label="Time of day"></div>
+  <div class="deck" id="deck" tabindex="0" aria-label="Report cards by time of day"></div>
+  <div class="decknav"><button type="button" id="prev">Earlier</button><button type="button" id="next">Later</button></div>
+</section>
+
+<style>
+.legend{font-size:12.5px;color:var(--soft);display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.legend i{width:10px;height:10px;border-radius:2px;background:var(--l)}
+.list{display:flex;flex-direction:column;list-style:none}
+.list>li{border-bottom:1px solid var(--line)}
+.list>li:last-child{border-bottom:0}
+.row{display:grid;grid-template-columns:20px 1fr auto auto;gap:10px;align-items:center;width:100%;padding:11px 12px}
+.row .rk{font:700 15px/1 var(--f-name);color:var(--soft);text-align:right}
+.row .nm{font:italic 700 21px/1.05 var(--f-name);min-width:0}
+.row .nm small{display:block;font:400 13px/1.3 var(--f-body);color:var(--soft);margin-top:3px}
+.fp{display:inline-flex;gap:2px;align-items:flex-end}
+.fp i{width:5px;height:18px;border-radius:2px;background:var(--l)}
+</style>
+<section class="sect" aria-labelledby="list-h">
+  <div class="hd"><h2 id="list-h">Every break</h2><span id="list-when"></span></div>
+  <p class="legend"><span>Bars: size, direction, period, wind, tide</span><span class="l-good"><i></i>helping</span><span class="l-mid"><i></i>so-so</span><span class="l-low"><i></i>hurting</span></p>
+  <div class="pills quiet" id="f-area" role="group" aria-label="Area"></div>
+  <div class="pills quiet" id="f-kind" role="group" aria-label="Break type"></div>
+  <ol class="panel list" id="list"><li class="empty">Waiting for forecast data.</li></ol>
+</section>
+
+<style>
+.buoys{width:100%;border-collapse:collapse;font-size:14px}
+.buoys th{text-align:left;font-weight:600;padding:9px 12px;border-bottom:1px solid var(--line)}
+.buoys td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+.buoys tr:last-child th,.buoys tr:last-child td{border-bottom:0}
+.buoys td small,.buoys th small{display:block;color:var(--soft);font-weight:400;font-size:12px}
+.buoys td b{font:700 18px/1 var(--f-name)}
+.method{font-size:14px;color:var(--soft)}
+.method summary{cursor:pointer;font-weight:700;color:var(--ink);padding:4px 0}
+.method p{margin-top:9px;max-width:65ch}
+.method a{color:var(--mark)}
+</style>
+<section class="sect" aria-labelledby="buoy-h">
+  <div class="hd"><h2 id="buoy-h">Offshore buoys</h2><span>Measured, not forecast</span></div>
+  <div class="panel"><table class="buoys"><tbody id="buoys"><tr><td class="empty" style="text-align:left">Waiting for buoy readings.</td></tr></tbody></table></div>
+</section>
+<details class="method">
+  <summary>How the score works, and where the data comes from</summary>
+  <p>Wave height, period and direction at each break come from the Scripps CDIP nearshore model, read at a point in 33 ft of water straight off the break. That model carries buoy-measured swell in over the real seafloor, so canyons, points and shelves have already bent, focused or blocked the swell. The page then shoals that wave to its breaking height. The surf height shown is the typical wave, not the biggest sets, on a scale matched to Surfline readings from one small day in December 2026.</p>
+  <p>Swell direction offshore comes from NOAA's GFS-Wave model at the Torrey Pines Outer buoy, which splits the sea into separate swell trains. Each break has a swell window, and the direction score is the share of swell energy arriving from directions that break lets in.</p>
+  <p>The score multiplies five factors, weighted size 44%, wind 26%, tide 11%, swell direction 10% and period 9%, then scales by how good the break is at its best. Each break's profile (size range, swell window, tide window, period, facing, kelp) is a starting point from general knowledge of the spot, not a survey. Compare it with what you see in the water.</p>
+  <p>Wind is the National Weather Service gridded forecast for eight coastal zones. Tide is the NOAA prediction for La Jolla. Buoy readings and water temperature are NOAA and CDIP measurements. Seafloor maps use the Global Multi-Resolution Topography synthesis on a grid of about 50 m, too coarse for single reef ledges or sand bars. The forecast refreshes about every three hours. Always look before you paddle out.</p>
+  <p>Sources: <a href="https://cdip.ucsd.edu/">CDIP, Scripps Institution of Oceanography</a>, <a href="https://polar.ncep.noaa.gov/waves/">NOAA GFS-Wave</a>, <a href="https://www.weather.gov/sgx/">NWS San Diego</a>, <a href="https://tidesandcurrents.noaa.gov/stationhome.html?id=9410230">NOAA tides, La Jolla</a>, <a href="https://www.ndbc.noaa.gov/">NOAA NDBC</a>, <a href="https://www.gmrt.org/">GMRT synthesis (Ryan et al., 2009)</a>.</p>
+</details>
+</div>
+
+<!-- ================= break guide ================= -->
+<style>
+.guide{display:flex;flex-direction:column;gap:10px}
+.gcard{padding:13px 14px;display:flex;flex-direction:column;gap:9px;width:100%}
+.gcard .gh{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.gcard h3{font:italic 700 24px/1.05 var(--f-name)}
+.gcard .ty{font:700 11px/1.2 var(--f-body);letter-spacing:.08em;text-transform:uppercase;color:var(--mark);white-space:nowrap}
+.recipe{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:14px}
+.recipe dt{color:var(--soft)}
+.recipe dd{font-weight:600;min-width:0}
+.intro{font-size:14.5px;color:var(--soft);max-width:60ch}
+</style>
+<div class="view" id="v-breaks" hidden>
+  <p class="intro">What each break needs to be at its best. Tap one for a factor-by-factor read at the time you have picked, its swell compass and its seafloor map.</p>
+  <div class="pills quiet" id="g-area" role="group" aria-label="Area"></div>
+  <div class="pills quiet" id="g-kind" role="group" aria-label="Break type"></div>
+  <div class="guide" id="guide"></div>
+</div>
+
+<!-- ================= one break ================= -->
+<style>
+.back{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.back button{padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--deep);font-weight:600;font-size:14px}
+.stepper{display:flex;align-items:center;gap:6px}
+.stepper output{font:800 22px/1 var(--f-num);text-transform:uppercase;min-width:92px;text-align:center}
+.stepper button{padding:8px 12px}
+.hero{padding:16px 14px;display:flex;flex-direction:column;gap:12px;border-left:5px solid var(--r,var(--line))}
+.hero .head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.hero h3{font:italic 700 38px/.95 var(--f-name);text-wrap:balance}
+.hero .sub{color:var(--soft);font-size:14px;margin-top:4px}
+.scorebox{flex:0 0 auto;min-width:74px;text-align:center;background:var(--r,var(--r-flat));color:#fff;border-radius:8px;padding:6px 8px 7px}
+.scorebox b{display:block;font:800 44px/.9 var(--f-num)}
+.scorebox span{display:block;font:700 11px/1.15 var(--f-body);letter-spacing:.05em;text-transform:uppercase;margin-top:3px}
+.verdict{font-size:15.5px}
+.verdict .bad{color:var(--soft)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;font-size:13px}
+.chips b{background:var(--ink);color:var(--deep);border-radius:4px;padding:3px 8px;font-weight:700}
+.chips span{background:var(--buff);border-radius:4px;padding:3px 8px}
+.factors{display:flex;flex-direction:column}
+.factor{padding:13px 14px;border-bottom:1px solid var(--line);border-left:5px solid var(--l);display:flex;flex-direction:column;gap:5px}
+.factor:first-child{border-top-left-radius:9px}.factor:last-child{border-bottom:0;border-bottom-left-radius:9px}
+.factor .fh{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.factor h4{font:700 12px/1.2 var(--f-body);letter-spacing:.09em;text-transform:uppercase;color:var(--soft)}
+.factor .tag{font:700 11px/1 var(--f-body);letter-spacing:.06em;text-transform:uppercase;color:var(--l);white-space:nowrap}
+.factor .read{font:700 22px/1.1 var(--f-name)}
+.factor p{font-size:14.5px}
+.factor .wants{font-size:13px;color:var(--soft)}
+.rose{padding:12px 14px 14px;display:flex;flex-direction:column;gap:8px}
+.rose svg{display:block;width:100%;max-width:300px;height:auto;margin:0 auto}
+.rose text{font:700 11px var(--f-body);fill:var(--soft)}
+.rose .lbl{fill:var(--ink)}
+.rose .key{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:var(--soft)}
+.rose .key span{display:inline-flex;align-items:center;gap:6px}
+.rose .key i{width:16px;height:0;border-top:3px solid var(--ink)}
+.grid{padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.hgrid{display:grid;gap:2px;align-items:center;font-size:11px;color:var(--soft)}
+.hgrid .lab{font-weight:600;font-size:12px;padding-right:6px;white-space:nowrap}
+.hgrid .c{height:20px;border-radius:2px;background:var(--l,var(--r));display:flex;align-items:center;justify-content:center;color:#fff;font:700 12px/1 var(--f-name)}
+.hgrid .h{text-align:center}
+.hgrid .sel{outline:2px solid var(--ink);outline-offset:0}
+.sea{display:flex;flex-direction:column;gap:9px;padding:12px 14px 14px}
+.sea canvas{display:block;width:100%;max-width:420px;height:auto;aspect-ratio:1;border:1px solid var(--line);border-radius:6px;margin:0 auto}
+.key{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--soft)}
+.key span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.key i{width:14px;height:10px;border:1px solid var(--contour);border-radius:2px}
+.sea figcaption,.note{font-size:13.5px;color:var(--soft)}
+.note b{color:var(--ink)}
+.note em{display:block;margin-top:6px;font-style:normal;color:var(--mark)}
+.pad{padding:13px 14px}
+</style>
+<div class="view" id="v-spot" hidden>
+  <div class="back">
+    <button type="button" id="backbtn">Back</button>
+    <div class="stepper"><button type="button" id="sprev" aria-label="Earlier time">Earlier</button><output id="swhen"></output><button type="button" id="snext" aria-label="Later time">Later</button></div>
+  </div>
+  <div id="spot" class="view"></div>
+</div>
+
+</main>
+<script src="engine.js"></script>
+<script>
+(function () {
+  "use strict";
+  var E = self.SurfEngine, TZ = "America/Los_Angeles";
+  var cfg = null, data = {}, days = [], bathy = {}, bathyState = "wait", baseCache = {};
+  var TYPE = { beach: "Beach break", reef: "Reef break", point: "Point break" };
+  var AREAS = [["all", "All areas"], ["south", "IB to OB"], ["central", "Mission to Blacks"], ["north", "North County"]];
+  var KINDS = [["all", "All types"], ["beach", "Beach breaks"], ["reef", "Reef breaks"], ["point", "Point breaks"]];
+  var FKEYS = ["size", "dir", "period", "wind", "tide"];
+  var BAND_LABEL = ["0\u201310 ft", "10\u201320", "20\u201340", "40\u201380", "80\u2013200", "200+"];
+  var state = { view: "report", day: 0, slot: 0, follow: true, area: "all", kind: "all", spot: null, from: "report", scrollY: 0 };
+  var $ = function (id) { return document.getElementById(id); };
+
+  /* ---------- helpers ---------- */
+  function el(tag, attrs, kids) {
+    var n = document.createElement(tag), k;
+    for (k in attrs || {}) {
+      if (attrs[k] == null) continue;
+      if (k === "class") n.className = attrs[k];
+      else if (k === "text") n.textContent = attrs[k];
+      else n.setAttribute(k, attrs[k]);
+    }
+    (kids || []).forEach(function (c) { if (c != null) n.appendChild(typeof c === "string" ? document.createTextNode(c) : c); });
+    return n;
+  }
+  function svg(tag, attrs, text) {
+    var n = document.createElementNS("http://www.w3.org/2000/svg", tag), k;
+    for (k in attrs || {}) n.setAttribute(k, attrs[k]);
+    if (text != null) n.textContent = text;
+    return n;
+  }
+  function fmt(t, o) { o.timeZone = TZ; return new Intl.DateTimeFormat("en-US", o).format(new Date(t * 1000)); }
+  function hm(t) { return fmt(t, { hour: "numeric", minute: "2-digit" }); }
+  function hmS(t) { return hm(t).replace(":00", ""); }
+  function hShort(t) { return fmt(t, { hour: "numeric" }).replace(" ", "").toLowerCase().replace("m", ""); }
+  function hour24(t) { return Number(fmt(t, { hour: "numeric", hour12: false })) % 24; }
+  function ymd(t) { return fmt(t, { year: "numeric", month: "2-digit", day: "2-digit" }); }
+  function nowS() { return Math.floor(Date.now() / 1000); }
+  function ago(t) {
+    var m = Math.max(0, Math.round((nowS() - t) / 60));
+    if (m < 60) return m + " min ago";
+    if (m < 48 * 60) return Math.round(m / 60) + " hr ago";
+    return Math.round(m / 1440) + " days ago";
+  }
+  function range(lo, hi) { return lo + "\u2013" + hi + " ft"; }
+  function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+  function partOfDay(t) { var h = hour24(t); return h < 8 ? "Dawn patrol" : (h < 11 ? "Morning" : (h < 14 ? "Midday" : (h < 17 ? "Afternoon" : "Evening"))); }
+  function tideWord(c) { return c.tide == null ? "" : (c.tideRate > 0.15 ? "rising" : (c.tideRate < -0.15 ? "dropping" : "slack")); }
+  function tideAt(t) { return E.conditionsAt(data, cfg.spots[0], t).tide; }
+  function pills(box, items, cur, on) {
+    box.textContent = "";
+    items.forEach(function (it) {
+      var b = el("button", { type: "button", "aria-pressed": String(it[0] === cur), text: it[1] });
+      b.addEventListener("click", function () { on(it[0]); });
+      box.appendChild(b);
+    });
+  }
+
+  /* ---------- days and time slots ---------- */
+  function buildDays() {
+    var now = nowS(), out = [], probe = cfg.spots[0], i;
+    for (i = 0; i < 6 && out.length < 5; i++) {
+      var L = E.daylight(now + i * 86400), today = ymd(L.rise) === ymd(now);
+      var first = Math.ceil((L.first + 600) / 3600) * 3600, last = L.last - 2700, slots = [], t;
+      for (t = first; t <= last; t += 7200) slots.push({ t: t, label: hmS(t) });
+      if (today) {
+        slots = slots.filter(function (s) { return s.t > now + 1800; });
+        if (now >= L.first - 1800 && now <= L.last) slots.unshift({ t: now, label: "Now", now: true });
+      }
+      if (!slots.length) continue;
+      if (E.conditionsAt(data, probe, slots[slots.length - 1].t).hs == null) continue;
+      out.push({ light: L, today: today, slots: slots, start: Math.ceil(L.first / 3600) * 3600, end: Math.floor((L.last - 1800) / 3600) * 3600,
+        label: today ? "Today" : fmt(L.rise, { weekday: "short" }), long: fmt(L.rise, { weekday: "long", month: "short", day: "numeric" }) });
+    }
+    days = out;
+    if (state.day >= days.length) { state.day = 0; state.slot = 0; }
+    if (days.length && state.slot >= days[state.day].slots.length) state.slot = days[state.day].slots.length - 1;
+    if (days.length && state.follow && days[0].today && days[0].slots[0].now) { state.day = 0; state.slot = 0; }
+  }
+  function D() { return days[state.day]; }
+  function T() { return D().slots[state.slot].t; }
+  function whenLabel() { var s = D().slots[state.slot]; return D().label + (s.now ? ", now" : " " + s.label); }
+  var rankMemo = {};
+  function ranked(t) { return rankMemo[t] || (rankMemo[t] = E.rankAt(cfg, data, t)); }
+  function result(sp, t) { return E.scoreSpot(sp, E.conditionsAt(data, sp, t)); }
+  function shortWhy(r) {
+    var g = r.why.good.slice(0, 2), b = r.why.bad.slice(0, 2), out = "";
+    if (g.length) out = cap(g.join(", ")) + ".";
+    if (b.length) out += (out ? " " : "") + "Held back: " + b.join(", ") + ".";
+    return out;
+  }
+
+  /* ---------- masthead ---------- */
+  function renderMast() {
+    var n = data.now || {};
+    $("updated").textContent = n.updated ? "Pulled " + ago(n.updated) : "Loading forecast";
+    $("water").textContent = n.water && n.water.f != null ? "Water " + Math.round(n.water.f) + "\u00b0F" : "";
+    var b = $("banner"), old = n.updated ? (nowS() - n.updated) / 3600 : 0;
+    if (old > 30) { b.textContent = "This forecast is " + Math.round(old) + " hours old and is waiting on its next refresh. Treat the numbers as a rough guide."; b.className = "banner on"; }
+    else b.className = "banner";
+  }
+
+  /* ---------- the call: one day in brief ---------- */
+  function wetsuit(f) { return f >= 72 ? "Trunks or a spring suit." : (f >= 66 ? "Spring suit or a 2 mm top." : (f >= 61 ? "3/2 full suit." : (f >= 56 ? "4/3 full suit." : "4/3 full suit and booties."))); }
+  function renderCall() {
+    var box = $("call"), d = D(), first = d.slots[0].t, last = d.slots[d.slots.length - 1].t, mid = (first + last) / 2;
+    var wins = E.bestWindows(cfg, data, d.light.rise + 3600, d.today ? nowS() : null), top = wins[0];
+    box.textContent = "";
+    box.className = "panel call" + (top ? " r-" + top.peak.rating.key : "");
+    box.appendChild(el("p", { class: "eyebrow", text: "Daily report, " + d.long }));
+    if (top && top.peak.score >= 30) {
+      var toDark = top.to >= d.light.last - 1900;
+      box.appendChild(el("h3", null, ["Best bet: ", el("i", { text: top.spot.name }), ", " + hmS(top.from) + " to " + (toDark ? "dark" : hmS(top.to)) + ". " + top.peak.rating.label + ", " + top.peak.score + "."]));
+    } else box.appendChild(el("h3", { text: "Nothing worth a paddle on a shortboard" + (d.today ? " for the rest of today." : " this day.") }));
+    var dl = el("dl", { class: "brief" });
+    function row(k, v) { if (v) { dl.appendChild(el("dt", { text: k })); dl.appendChild(el("dd", { text: v })); } }
+    /* swell */
+    var c = E.conditionsAt(data, cfg.spots[0], mid), sw = c.swells || [], txt = "";
+    if (sw.length) {
+      txt = "Main swell from " + E.dirLabel(sw[0].dir) + " at " + Math.round(sw[0].tp) + " s, " + (sw[0].hs * 3.28084).toFixed(1) + " ft offshore.";
+      if (sw[1] && sw[1].e >= 0.3 * sw[0].e) txt += " Second swell from " + E.dirLabel(sw[1].dir) + " at " + Math.round(sw[1].tp) + " s.";
+    }
+    var a = 0, b = 0, n = 0;
+    cfg.spots.forEach(function (sp) { var x = E.conditionsAt(data, sp, first).hs, y = E.conditionsAt(data, sp, last).hs; if (x != null && y != null) { a += x; b += y; n++; } });
+    if (n) txt += (txt ? " " : "") + "Surf " + (b / a > 1.15 ? "builds" : (b / a < 0.87 ? "eases" : "holds steady")) + " through the day.";
+    row("Swell", txt);
+    /* wind, read for a west-facing beach in the La Jolla zone */
+    var ref = { faces: 265, zone: "lj", kelp: 0 }, w1 = E.conditionsAt(data, ref, first), w2 = E.conditionsAt(data, ref, last), on = null, t;
+    for (t = d.start; t <= d.end; t += 3600) {
+      var wc = E.conditionsAt(data, ref, t), ws = E.windScore(wc.wspd, wc.wdir, ref);
+      if (wc.wspd != null && wc.wspd >= 6 && ws.rel >= 115) { on = t; break; }
+    }
+    if (w1.wspd != null) {
+      var l1 = E.windScore(w1.wspd, w1.wdir, ref).label, l2 = E.windScore(w2.wspd, w2.wdir, ref).label;
+      row("Wind", Math.round(w1.wspd) + " kt " + E.compass(w1.wdir) + " (" + l1 + ") " + (d.slots[0].now ? "now" : "at " + hmS(first)) + ", " + Math.round(w2.wspd) + " kt " + E.compass(w2.wdir) + " (" + l2 + ") by " + hmS(last) + ". " +
+        (on ? "Onshore over 6 kt from about " + hmS(on) + "." : "No real onshore wind in daylight."));
+    }
+    /* tide */
+    var hl = ((data.tide && data.tide.hilo) || []).filter(function (h) { return h[0] >= d.light.first - 1800 && h[0] <= d.light.last + 1800; });
+    row("Tide", hl.map(function (h) { return (h[2] === "H" ? "High " : "Low ") + h[1].toFixed(1) + " ft at " + hm(h[0]); }).join(". ") + (hl.length ? "." : ""));
+    row("Light", "First light " + hm(d.light.first) + ", sunrise " + hm(d.light.rise) + ", sunset " + hm(d.light.set) + ".");
+    var wtr = data.now && data.now.water;
+    if (wtr && wtr.f != null) row("Water", Math.round(wtr.f) + "\u00b0F at " + (wtr.where || "the pier") + ". " + wetsuit(wtr.f));
+    box.appendChild(dl);
+  }
+
+  /* ---------- swipeable time cards ---------- */
+  var cards = [], deckLock = 0;
+  function renderDeck() {
+    var deck = $("deck"), d = D();
+    deck.textContent = ""; cards = [];
+    d.slots.forEach(function (s, i) {
+      var rs = ranked(s.t), c0 = E.conditionsAt(data, cfg.spots[0], s.t), sw = (c0.swells || [])[0];
+      var ref = { faces: 265, zone: "lj", kelp: 0 }, wc = E.conditionsAt(data, ref, s.t), wl = E.windScore(wc.wspd, wc.wdir, ref).label;
+      function cell(k, v, sub) { return el("div", null, [el("dt", { text: k }), el("dd", null, [v, el("small", { text: sub })])]); }
+      var card = el("article", { class: "panel card", "aria-label": d.label + " " + s.label });
+      card.appendChild(el("div", { class: "top" }, [el("span", { class: "time", text: s.now ? "Now" : s.label }), el("span", { class: "part", text: s.now ? hm(s.t) : partOfDay(s.t) })]));
+      card.appendChild(el("dl", { class: "trio" }, [
+        sw ? cell("Swell", E.compass(sw.dir) + " " + Math.round(sw.tp) + " s", "from " + Math.round(sw.dir) + "\u00b0") : cell("Swell", "n/a", ""),
+        cell("Wind", wc.wspd == null ? "n/a" : Math.round(wc.wspd) + " kt " + E.compass(wc.wdir), wl + ", La Jolla"),
+        cell("Tide", c0.tide == null ? "n/a" : c0.tide.toFixed(1) + " ft", tideWord(c0))
+      ]));
+      var top = el("div", { class: "top3" });
+      rs.slice(0, 3).forEach(function (r, k) {
+        var b = el("button", { type: "button", class: "r-" + r.rating.key }, [
+          el("span", { class: "rk", text: String(k + 1) }),
+          el("span", { class: "nm" }, [r.spot.name, el("small", { text: range(r.face[0], r.face[1]) + ". " + shortWhy(r) })]),
+          el("span", { class: "chip", text: String(r.score) })
+        ]);
+        b.addEventListener("click", function () { state.slot = i; openSpot(r.spot.id); });
+        top.appendChild(b);
+      });
+      card.appendChild(top);
+      var worst = rs[rs.length - 1];
+      if (worst && rs.length > 3) card.appendChild(el("p", { class: "skip" }, [el("b", { text: "Skip " + worst.spot.name + " (" + worst.score + "). " }), cap(worst.why.bad.slice(0, 2).join(", ") || "nothing going for it") + "."]));
+      deck.appendChild(card); cards.push(card);
+    });
+    pills($("slotchips"), d.slots.map(function (s, i) { return [i, s.label]; }), state.slot, function (i) { goSlot(i, true); });
+    requestAnimationFrame(function () { centerCard(false); });
+    navState();
+  }
+  function centerCard(smooth) {
+    var deck = $("deck"), c = cards[state.slot]; if (!c) return;
+    var left = c.offsetLeft - (deck.clientWidth - c.offsetWidth) / 2;
+    deckLock = Date.now() + (smooth ? 600 : 80);
+    try { deck.scrollTo({ left: left, behavior: smooth ? "smooth" : "auto" }); } catch (e) { deck.scrollLeft = left; }
+  }
+  function navState() { $("prev").disabled = state.slot <= 0; $("next").disabled = state.slot >= D().slots.length - 1; }
+  function goSlot(i, scroll) {
+    var d = D(); i = E.clamp(i, 0, d.slots.length - 1);
+    state.slot = i; state.follow = !!d.slots[i].now;
+    Array.prototype.forEach.call($("slotchips").children, function (b, k) { b.setAttribute("aria-pressed", String(k === i)); });
+    navState(); if (scroll) centerCard(true);
+    renderList();
+  }
+  var raf = 0;
+  $("deck").addEventListener("scroll", function () {
+    if (raf || Date.now() < deckLock) return;
+    var deck = this;
+    raf = requestAnimationFrame(function () {
+      raf = 0;
+      var mid = deck.scrollLeft + deck.clientWidth / 2, best = 0, bd = 1e9;
+      cards.forEach(function (c, i) { var dd = Math.abs(c.offsetLeft + c.offsetWidth / 2 - mid); if (dd < bd) { bd = dd; best = i; } });
+      if (best !== state.slot) goSlot(best, false);
+    });
+  });
+  $("deck").addEventListener("keydown", function (e) {
+    if (e.key === "ArrowRight") { goSlot(state.slot + 1, true); e.preventDefault(); }
+    if (e.key === "ArrowLeft") { goSlot(state.slot - 1, true); e.preventDefault(); }
+  });
+  $("prev").addEventListener("click", function () { goSlot(state.slot - 1, true); });
+  $("next").addEventListener("click", function () { goSlot(state.slot + 1, true); });
+
+  /* ---------- ranked list ---------- */
+  function fingerprint(r) {
+    var box = el("span", { class: "fp", role: "img", "aria-label": FKEYS.map(function (k) { return k + " " + E.level(r.subs[k]); }).join(", ") });
+    FKEYS.forEach(function (k) { box.appendChild(el("i", { class: "l-" + E.level(r.subs[k]) })); });
+    return box;
+  }
+  function match(sp) { return (state.area === "all" || sp.area === state.area) && (state.kind === "all" || sp.type === state.kind); }
+  var lastRows = [];
+  function renderList() {
+    var box = $("list"), rs = ranked(T()).filter(function (r) { return match(r.spot); });
+    $("list-when").textContent = whenLabel();
+    box.textContent = "";
+    if (!rs.length) { box.appendChild(el("li", { class: "empty", text: "No breaks match both filters." })); lastRows = []; return; }
+    rs.forEach(function (r, i) {
+      var b = el("button", { type: "button", class: "row r-" + r.rating.key, "data-spot": r.spot.id }, [
+        el("span", { class: "rk", text: String(i + 1) }),
+        el("span", { class: "nm" }, [r.spot.name, el("small", { text: TYPE[r.spot.type] + ", " + range(r.face[0], r.face[1]) + ". " + shortWhy(r) })]),
+        fingerprint(r),
+        el("span", { class: "chip", text: String(r.score) })
+      ]);
+      b.addEventListener("click", function () { openSpot(r.spot.id); });
+      box.appendChild(el("li", null, [b]));
+    });
+    lastRows = rs.map(function (r, i) {
+      var c = r.cond;
+      return { Rank: String(i + 1), Break: r.spot.name, Type: TYPE[r.spot.type], Score: String(r.score), Rating: r.rating.label, Surf: range(r.face[0], r.face[1]),
+        Period: Math.round(c.tp) + " s", Wind: c.wspd == null ? "" : Math.round(c.wspd) + " kt " + E.compass(c.wdir) + ", " + r.wind.label,
+        Tide: c.tide == null ? "" : c.tide.toFixed(1) + " ft", Why: r.why.good.join(", "), "Held back by": r.why.bad.join(", ") };
+    });
+  }
+  function renderFilters() {
+    function setA(v) { state.area = v; renderFilters(); state.view === "breaks" ? renderGuide() : renderList(); }
+    function setK(v) { state.kind = v; renderFilters(); state.view === "breaks" ? renderGuide() : renderList(); }
+    pills($("f-area"), AREAS, state.area, setA); pills($("f-kind"), KINDS, state.kind, setK);
+    pills($("g-area"), AREAS, state.area, setA); pills($("g-kind"), KINDS, state.kind, setK);
+  }
+
+  function renderBuoys() {
+    var box = $("buoys"), list = (data.now && data.now.buoys) || [];
+    box.textContent = "";
+    if (!list.length) { box.appendChild(el("tr", null, [el("td", { class: "empty", style: "text-align:left", text: "No buoy readings in the last update." })])); return; }
+    list.forEach(function (b) {
+      var sw = b.swH != null ? (b.swH * 3.28084).toFixed(1) + " ft" : "n/a";
+      box.appendChild(el("tr", null, [
+        el("th", { scope: "row" }, [String(b.name || b.id), el("small", { text: "Station " + b.id + ", read " + hm(b.t) })]),
+        el("td", null, [el("b", { text: sw + (b.swP != null ? " at " + Math.round(b.swP) + " s" : "") }), el("small", { text: "swell" + (b.swD != null ? " from " + E.compass(b.swD) : "") + (b.wwH != null ? ", wind waves " + (b.wwH * 3.28084).toFixed(1) + " ft" : "") })])
+      ]));
+    });
+  }
+
+  function renderReport() {
+    pills($("days"), days.map(function (d, i) { return [i, d.label]; }), state.day, function (i) {
+      var keep = hour24(T());
+      state.day = i; state.follow = false;
+      var best = 0, bd = 99;
+      days[i].slots.forEach(function (s, k) { var dd = Math.abs(hour24(s.t) - keep); if (dd < bd) { bd = dd; best = k; } });
+      state.slot = best; if (days[i].slots[best].now) state.follow = true;
+      renderReport();
+    });
+    renderCall(); renderDeck(); renderList(); renderBuoys();
+  }
+
+  /* ---------- break guide ---------- */
+  function renderGuide() {
+    var box = $("guide"); box.textContent = "";
+    var list = cfg.spots.filter(match);
+    if (!list.length) { box.appendChild(el("p", { class: "empty", text: "No breaks match both filters." })); return; }
+    list.forEach(function (sp) {
+      var dl = el("dl", { class: "recipe" });
+      E.recipe(sp).forEach(function (kv) { dl.appendChild(el("dt", { text: kv[0] })); dl.appendChild(el("dd", { text: kv[1] })); });
+      var b = el("button", { type: "button", class: "panel gcard" }, [
+        el("span", { class: "gh" }, [el("h3", { text: sp.name }), el("span", { class: "ty", text: TYPE[sp.type] })]), dl
+      ]);
+      b.addEventListener("click", function () { openSpot(sp.id); });
+      box.appendChild(b);
+    });
+  }
+
+  /* ---------- one break ---------- */
+  function openSpot(id) {
+    state.from = state.view === "spot" ? state.from : state.view; state.scrollY = window.scrollY || 0;
+    state.spot = id; state.view = "spot"; show(); window.scrollTo(0, 0);
+  }
+  function stepSlot(dir) {
+    var d = state.day, s = state.slot + dir;
+    if (s < 0) { if (d === 0) return; d--; s = days[d].slots.length - 1; }
+    else if (s >= days[d].slots.length) { if (d === days.length - 1) return; d++; s = 0; }
+    state.day = d; state.slot = s; state.follow = !!days[d].slots[s].now; renderSpot();
+  }
+  $("sprev").addEventListener("click", function () { stepSlot(-1); });
+  $("snext").addEventListener("click", function () { stepSlot(1); });
+  $("backbtn").addEventListener("click", function () { var y = state.scrollY; state.view = state.from || "report"; show(); window.scrollTo(0, y); });
+
+  function rose(sp, r) {
+    var C = 120, R = 86, g = svg("svg", { viewBox: "0 0 240 240", role: "img", "aria-label": "Compass showing which way " + sp.name + " faces, its swell window, and the swell and wind right now." });
+    function P(b, rad) { var a = b * Math.PI / 180; return [C + Math.sin(a) * rad, C - Math.cos(a) * rad]; }
+    function arc(a, b, rad, attrs) {
+      var p1 = P(a, rad), p2 = P(b, rad), big = ((b - a + 360) % 360) > 180 ? 1 : 0;
+      attrs.d = "M" + p1[0].toFixed(1) + " " + p1[1].toFixed(1) + " A" + rad + " " + rad + " 0 " + big + " 1 " + p2[0].toFixed(1) + " " + p2[1].toFixed(1); attrs.fill = "none";
+      return svg("path", attrs);
+    }
+    function arrow(from, r1, r2, color, width, dash) {
+      var a = P(from, r1), b = P(from, r2), ang = from * Math.PI / 180, ux = -Math.sin(ang), uy = Math.cos(ang), h = 5 + width * 1.6;
+      var ln = svg("line", { x1: a[0], y1: a[1], x2: b[0] - ux * h * 0.8, y2: b[1] - uy * h * 0.8, stroke: color, "stroke-width": width, "stroke-linecap": "round" });
+      if (dash) ln.setAttribute("stroke-dasharray", dash);
+      g.appendChild(ln);
+      g.appendChild(svg("path", { fill: color, d: "M" + b[0] + " " + b[1] + " L" + (b[0] - ux * h * 1.7 - uy * h) + " " + (b[1] - uy * h * 1.7 + ux * h) + " L" + (b[0] - ux * h * 1.7 + uy * h) + " " + (b[1] - uy * h * 1.7 - ux * h) + " Z" }));
+    }
+    /* sea disc, land half behind the break */
+    g.appendChild(svg("circle", { cx: C, cy: C, r: R, fill: "var(--d2)", stroke: "var(--contour)" }));
+    var l1 = P(sp.faces + 90, R), l2 = P(sp.faces + 270, R);
+    g.appendChild(svg("path", { fill: "var(--land)", stroke: "var(--ink)", "stroke-width": 1, d: "M" + l1[0] + " " + l1[1] + " A" + R + " " + R + " 0 0 1 " + l2[0] + " " + l2[1] + " Z" }));
+    var lp = P(sp.faces + 180, R * 0.55); g.appendChild(svg("text", { x: lp[0], y: lp[1] + 4, "text-anchor": "middle" }, "LAND"));
+    /* swell window on the rim */
+    if (sp.win) {
+      g.appendChild(arc(sp.win[0], sp.win[3], R + 9, { stroke: "var(--soft)", "stroke-width": 5, opacity: 0.45 }));
+      g.appendChild(arc(sp.win[1], sp.win[2], R + 9, { stroke: "var(--ink)", "stroke-width": 5 }));
+    }
+    [["N", 0], ["E", 90], ["S", 180], ["W", 270]].forEach(function (c) { var p = P(c[1], R + 24); g.appendChild(svg("text", { x: p[0], y: p[1] + 4, "text-anchor": "middle", class: "lbl" }, c[0])); });
+    /* wind, then swells on top */
+    var c = r.cond;
+    if (c.wspd != null && c.wspd >= 1) arrow(c.wdir, R - 4, 30, "var(--mark)", 2.5, "5 4");
+    var parts = (r.dir && r.dir.parts) || [];
+    parts.slice(0, 2).reverse().forEach(function (p, i, arr) { var main = i === arr.length - 1; if (main || p.e >= 0.3 * parts[0].e) arrow(p.dir, R - 4, 16, "var(--ink)", main ? 4.5 : 2.5); });
+    g.appendChild(svg("circle", { cx: C, cy: C, r: 5, fill: "var(--mark)", stroke: "var(--deep)", "stroke-width": 2 }));
+    var key = el("div", { class: "key" }, [
+      el("span", null, [el("i"), "main swell"]), el("span", null, [el("i", { style: "border-top-width:2px;opacity:.7" }), "second swell"]),
+      el("span", null, [el("i", { style: "border-top:2px dashed var(--mark)" }), "wind"]),
+      el("span", null, [el("i", { style: "border-top-width:5px" }), "best swell window"]), el("span", null, [el("i", { style: "border-top:5px solid var(--soft);opacity:.45" }), "gets in partly"])
+    ]);
+    return el("div", { class: "panel rose" }, [g, key,
+      el("p", { class: "note", text: "Arrows point the way the swell and wind are travelling. The break sits at the center, facing " + E.compass(sp.faces) + " (" + sp.faces + "\u00b0). Swell works when it comes from inside the dark arc. Wind is offshore when its arrow comes from over the land." })]);
+  }
+
+  function dayGrid(sp) {
+    var d = D(), hours = [], t, sel = Math.round(T() / 3600) * 3600;
+    for (t = d.start; t <= d.end; t += 3600) hours.push(t);
+    var g = el("div", { class: "hgrid", style: "grid-template-columns:auto repeat(" + hours.length + ",1fr)" });
+    var rs = hours.map(function (h) { return result(sp, h); });
+    g.appendChild(el("span", { class: "lab" }));
+    hours.forEach(function (h) { g.appendChild(el("span", { class: "h", text: hShort(h) })); });
+    g.appendChild(el("span", { class: "lab", text: "Score" }));
+    rs.forEach(function (r, i) { g.appendChild(el("span", { class: "c r-" + (r ? r.rating.key : "flat") + (hours[i] === sel ? " sel" : ""), text: r ? String(r.score) : "" })); });
+    [["size", "Size"], ["dir", "Direction"], ["period", "Period"], ["wind", "Wind"], ["tide", "Tide"]].forEach(function (f) {
+      g.appendChild(el("span", { class: "lab", text: f[1] }));
+      rs.forEach(function (r, i) { g.appendChild(el("span", { class: "c l-" + (r ? E.level(r.subs[f[0]]) : "na") + (hours[i] === sel ? " sel" : "") })); });
+    });
+    var best = null; rs.forEach(function (r, i) { if (r && (!best || r.score > best.s)) best = { s: r.score, t: hours[i] }; });
+    return el("div", { class: "panel grid" }, [g,
+      el("p", { class: "legend" }, [el("span", { class: "l-good" }, [el("i"), "helping"]), el("span", { class: "l-mid" }, [el("i"), "so-so"]), el("span", { class: "l-low" }, [el("i"), "hurting"])]),
+      el("p", { class: "note", text: "Read down a column to see what limits the break at that hour." + (best ? " Peak: " + best.s + " at " + hmS(best.t) + "." : "") })]);
+  }
+
+  function renderSpot() {
+    var sp = cfg.spots.filter(function (s) { return s.id === state.spot; })[0], box = $("spot");
+    box.textContent = "";
+    if (!sp) { state.view = "report"; show(); return; }
+    var d = D(), s = d.slots[state.slot], r = result(sp, s.t);
+    $("swhen").textContent = d.label + " " + (s.now ? "now" : s.label);
+    $("sprev").disabled = state.day === 0 && state.slot === 0;
+    $("snext").disabled = state.day === days.length - 1 && state.slot === d.slots.length - 1;
+    if (!r) { box.appendChild(el("p", { class: "empty", text: "No forecast for this time." })); return; }
+    var hero = el("section", { class: "panel hero r-" + r.rating.key }, [
+      el("div", { class: "head" }, [
+        el("div", null, [el("h3", { text: sp.name }), el("p", { class: "sub", text: (sp.sub ? sp.sub + ". " : "") + range(r.face[0], r.face[1]) + ", " + r.body + "." })]),
+        el("div", { class: "scorebox" }, [el("b", { text: String(r.score) }), el("span", { text: r.rating.label })])
+      ]),
+      el("p", { class: "chips" }, [el("b", { text: TYPE[sp.type] })].concat((sp.makeup || []).map(function (m) { return el("span", { text: m }); })))
+    ]);
+    var v = el("p", { class: "verdict" });
+    if (r.why.good.length) v.appendChild(document.createTextNode("Working for it: " + r.why.good.join(", ") + "."));
+    if (r.why.bad.length) v.appendChild(el("span", { class: "bad", text: (r.why.good.length ? " " : "") + "Holding it back: " + r.why.bad.join(", ") + "." }));
+    hero.appendChild(v);
+    box.appendChild(hero);
+
+    var fs = el("div", { class: "panel factors" });
+    E.factors(sp, r, { tideAt: tideAt, fmtTime: hmS }).forEach(function (f) {
+      fs.appendChild(el("div", { class: "factor l-" + f.level }, [
+        el("div", { class: "fh" }, [el("h4", { text: f.label }), el("span", { class: "tag", text: f.level === "good" ? "Helping" : (f.level === "mid" ? "So-so" : "Hurting") })]),
+        el("div", { class: "read", text: f.reading }), el("p", { text: f.text }), el("p", { class: "wants", text: f.wants })
+      ]));
+    });
+    box.appendChild(el("section", { class: "sect" }, [el("div", { class: "hd" }, [el("h2", { text: "Why, factor by factor" }), el("span", { text: d.label + " " + (s.now ? "now" : s.label) })]), fs]));
+    box.appendChild(el("section", { class: "sect" }, [el("div", { class: "hd" }, [el("h2", { text: "Swell and wind against the break" })]), rose(sp, r)]));
+    box.appendChild(el("section", { class: "sect" }, [el("div", { class: "hd" }, [el("h2", { text: "Hour by hour" }), el("span", { text: d.long })]), dayGrid(sp)]));
+
+    var dl = el("dl", { class: "recipe" });
+    E.recipe(sp).forEach(function (kv) { dl.appendChild(el("dt", { text: kv[0] })); dl.appendChild(el("dd", { text: kv[1] })); });
+    var note = el("p", { class: "note" }, [el("b", { text: "Bottom. " }), sp.bottom]);
+    if (sp.note) note.appendChild(el("em", { text: sp.note }));
+    box.appendChild(el("section", { class: "sect" }, [el("div", { class: "hd" }, [el("h2", { text: "When this break is at its best" })]), el("div", { class: "panel pad", style: "display:flex;flex-direction:column;gap:11px" }, [dl, note])]));
+    box.appendChild(el("section", { class: "sect" }, [el("div", { class: "hd" }, [el("h2", { text: "Seafloor" }), el("span", { text: "North up, 1.9 mi across" })]), seafloor(sp, r.cond)]));
+  }
+
+  /* ---------- seafloor map ---------- */
+  function cssColor(name) {
+    var v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    var m = /^#([0-9a-f]{6})$/i.exec(v) || ["", "888888"], n = parseInt(m[1], 16);
+    return [n >> 16, (n >> 8) & 255, n & 255];
+  }
+  function decodeGrid(b) {
+    if (b.zz) return b.zz;
+    var raw = atob(b.z), n = raw.length / 2, out = new Float32Array(n), i;
+    for (i = 0; i < n; i++) { var v = raw.charCodeAt(2 * i) | (raw.charCodeAt(2 * i + 1) << 8); out[i] = (v > 32767 ? v - 65536 : v) / 10; }
+    b.zz = out; return out;
+  }
+  var S = 640;
+  function baseMap(b) {
+    var key = b.id + "|" + cssColor("--d0").join(",");
+    if (baseCache[key]) return baseCache[key];
+    var c = document.createElement("canvas"); c.width = c.height = S;
+    var ctx = c.getContext("2d"), img = ctx.createImageData(S, S), px = img.data, z = decodeGrid(b), n = b.n;
+    var pal = [0, 1, 2, 3, 4, 5].map(function (i) { return cssColor("--d" + i); });
+    pal.push(cssColor("--land"));
+    var line = cssColor("--contour"), shore = cssColor("--ink"), band = new Int8Array(S * S), x, y, k = 0;
+    for (y = 0; y < S; y++) {
+      var gy = E.clamp((y + 0.5) / S * n - 0.5, 0, n - 1.001), i0 = Math.floor(gy), fy = gy - i0;
+      for (x = 0; x < S; x++, k++) {
+        var gx = E.clamp((x + 0.5) / S * n - 0.5, 0, n - 1.001), j0 = Math.floor(gx), fx = gx - j0, o = i0 * n + j0;
+        var v = (z[o] * (1 - fx) + z[o + 1] * fx) * (1 - fy) + (z[o + n] * (1 - fx) + z[o + n + 1] * fx) * fy;
+        var f = -v * 3.28084, bi = v >= 0 ? 6 : (f < 10 ? 0 : f < 20 ? 1 : f < 40 ? 2 : f < 80 ? 3 : f < 200 ? 4 : 5);
+        band[k] = bi;
+        var edge = (x > 0 && band[k - 1] !== bi) || (y > 0 && band[k - S] !== bi);
+        var col = edge ? ((bi === 6 || (x > 0 && band[k - 1] === 6) || (y > 0 && band[k - S] === 6)) ? shore : line) : pal[bi];
+        px[4 * k] = col[0]; px[4 * k + 1] = col[1]; px[4 * k + 2] = col[2]; px[4 * k + 3] = 255;
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+    baseCache[key] = c; return c;
+  }
+  function drawSea(cv, sp, b, cond) {
+    var ctx = cv.getContext("2d"), bb = b.bbox;
+    var X = function (lon) { return (lon - bb[0]) / (bb[2] - bb[0]) * S; };
+    var Y = function (lat) { return (bb[3] - lat) / (bb[3] - bb[1]) * S; };
+    var css = getComputedStyle(document.documentElement);
+    var ink = css.getPropertyValue("--ink").trim(), halo = css.getPropertyValue("--deep").trim(), mark = css.getPropertyValue("--mark").trim();
+    ctx.drawImage(baseMap(b), 0, 0);
+    ctx.lineJoin = "round"; ctx.textBaseline = "middle";
+    function label(text, x, y, align, color) {
+      ctx.font = "600 21px 'Sofia Sans', system-ui, sans-serif"; ctx.textAlign = align || "left";
+      ctx.lineWidth = 5; ctx.strokeStyle = halo; ctx.strokeText(text, x, y);
+      ctx.fillStyle = color || ink; ctx.fillText(text, x, y);
+    }
+    var mx = X(b.mop[1]), my = Y(b.mop[0]);
+    if (cond && cond.dp != null) {
+      var a = cond.dp * Math.PI / 180, ux = Math.sin(a), uy = -Math.cos(a);
+      var x1 = mx + ux * 150, y1 = my + uy * 150, x2 = mx + ux * 26, y2 = my + uy * 26;
+      ctx.strokeStyle = ink; ctx.fillStyle = ink; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2 + ux * 12, y2 + uy * 12); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x2, y2); ctx.lineTo(x2 + ux * 20 - uy * 10, y2 + uy * 20 + ux * 10); ctx.lineTo(x2 + ux * 20 + uy * 10, y2 + uy * 20 - ux * 10); ctx.closePath(); ctx.fill();
+      label("Swell " + Math.round(cond.tp) + " s", E.clamp(x1, 70, S - 70), E.clamp(y1 + (uy < 0 ? -16 : 16), 16, S - 50), "center");
+    }
+    ctx.fillStyle = halo; ctx.strokeStyle = mark; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.rect(mx - 7, my - 7, 14, 14); ctx.fill(); ctx.stroke();
+    var lu = b.lineup || [sp.lat, sp.lon], lx = X(lu[1]), ly = Y(lu[0]);
+    ctx.beginPath(); ctx.arc(lx, ly, 13, 0, 2 * Math.PI); ctx.stroke();
+    ctx.fillStyle = mark; ctx.beginPath(); ctx.arc(lx, ly, 4.5, 0, 2 * Math.PI); ctx.fill();
+    label(sp.name, lx < S - 190 ? lx + 20 : lx - 20, ly, lx < S - 190 ? "left" : "right", mark);
+    var yd500 = 457.2 / ((bb[3] - bb[1]) * 110570) * S;
+    ctx.strokeStyle = ink; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(18, S - 26); ctx.lineTo(18, S - 16); ctx.lineTo(18 + yd500, S - 16); ctx.lineTo(18 + yd500, S - 26); ctx.stroke();
+    label("500 yd", 18 + yd500 + 10, S - 20, "left");
+    label("N", S - 26, 44, "center");
+    ctx.fillStyle = ink; ctx.beginPath(); ctx.moveTo(S - 26, 8); ctx.lineTo(S - 34, 28); ctx.lineTo(S - 18, 28); ctx.closePath(); ctx.fill();
+  }
+  function seafloor(sp, cond) {
+    var fig = el("figure", { class: "panel sea" }), b = bathy[sp.id];
+    if (!b) { fig.appendChild(el("figcaption", { text: bathyState === "fail" ? "The seafloor map could not load. Reload the page to try again." : "Loading the seafloor map." })); return fig; }
+    var cv = el("canvas", { width: S, height: S, role: "img", "aria-label": "Seafloor depth map around " + sp.name + ", north up, about 1.9 miles across." });
+    try { drawSea(cv, sp, b, cond); } catch (err) { /* leave the canvas blank */ }
+    fig.appendChild(cv);
+    var key = el("div", { class: "key" });
+    BAND_LABEL.forEach(function (t, i) { key.appendChild(el("span", null, [el("i", { style: "background:var(--d" + i + ")" }), t])); });
+    key.appendChild(el("span", null, [el("i", { style: "background:var(--land)" }), "land"]));
+    fig.appendChild(key);
+    var deep = b.stats && b.stats.deep1k_m != null ? Math.round(b.stats.deep1k_m * 3.28084 / 5) * 5 : null;
+    fig.appendChild(el("figcaption", { text: "Circle marks the approximate lineup. The square is the 33 ft point the wave forecast is read from, and the arrow shows swell arriving there." + (deep != null ? " Deepest water within 0.6 mi of the lineup: about " + deep + " ft." : "") }));
+    return fig;
+  }
+
+  /* ---------- view switching ---------- */
+  function show() {
+    renderMast();
+    if (!cfg || !data.waves) return;
+    rankMemo = {};
+    buildDays();
+    if (!days.length) {
+      $("call").textContent = ""; $("call").appendChild(el("p", { class: "empty", style: "padding:0", text: "The stored forecast has run out and is waiting on its next refresh." }));
+      return;
+    }
+    $("v-report").hidden = state.view !== "report"; $("v-breaks").hidden = state.view !== "breaks"; $("v-spot").hidden = state.view !== "spot";
+    $("tab-report").setAttribute("aria-selected", String(state.view === "report" || (state.view === "spot" && state.from === "report")));
+    $("tab-breaks").setAttribute("aria-selected", String(state.view === "breaks" || (state.view === "spot" && state.from === "breaks")));
+    renderFilters();
+    if (state.view === "report") renderReport(); else if (state.view === "breaks") renderGuide(); else renderSpot();
+  }
+  $("tab-report").addEventListener("click", function () { state.view = "report"; show(); });
+  $("tab-breaks").addEventListener("click", function () { state.view = "breaks"; show(); });
+  addEventListener("claude:export", function (e) { try { e.detail.setRows("#list", lastRows); } catch (err) { /* export unavailable */ } });
+  setInterval(function () { if (state.follow && !document.hidden && state.view === "report") show(); }, 5 * 60 * 1000);
+
+  /* ---------- data ---------- */
+  function fail(msg) { if (!data.waves) { $("updated").textContent = msg; $("call").lastElementChild.textContent = msg; } }
+  function start(saved) {
+    saved = saved || {};
+    ["view", "day", "slot", "area", "kind", "spot", "from"].forEach(function (k) { if (saved[k] != null) state[k] = saved[k]; });
+    if (saved.follow === false) state.follow = false;
+    fetch("spots.json").then(function (r) { return r.json(); }).then(function (j) { cfg = j; show(); })
+      .catch(function () { fail("Could not load the break profiles. Reload the page."); });
+    fetch("bathy.json").then(function (r) { return r.json(); }).then(function (rows) {
+      rows.forEach(function (b) { bathy[b.id] = b; }); bathyState = "ok"; if (state.view === "spot") show();
+    }).catch(function () { bathyState = "fail"; if (state.view === "spot") show(); });
+    loadData();
+    setInterval(function () { if (!document.hidden) loadData(); }, 15 * 60 * 1000);
+    document.addEventListener("visibilitychange", function () { if (!document.hidden && Date.now() - lastLoad > 10 * 60 * 1000) loadData(); });
+  }
+  var DOCS = ["waves", "wind", "tide", "swell", "now"], lastLoad = 0;
+  function loadData() {
+    lastLoad = Date.now();
+    var bust = "?v=" + Math.floor(Date.now() / 300000);
+    return Promise.all(DOCS.map(function (k) {
+      return fetch("data/" + k + ".json" + bust, { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
+    })).then(function (arr) {
+      var was = data.now && data.now.updated;
+      arr.forEach(function (j, i) { if (j) data[DOCS[i]] = j; });
+      if (!data.waves) { fail("Could not load the forecast. Reload to try again."); return; }
+      if (!was || was !== (data.now && data.now.updated) || state.follow) show();
+    });
+  }
+  start({});
+})();
+</script>
+</body>
+</html>
