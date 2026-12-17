@@ -5,8 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>San Diego surf picker</title>
 <meta name="description" content="Daily surf report for San Diego County: the best break for each time of day, with the reasons.">
-<meta name="theme-color" content="#e4eff3" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#09171e" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#071a26">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Surf picker">
 <link rel="manifest" href="manifest.webmanifest">
@@ -16,31 +15,23 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sofia+Sans:ital,wght@0,400;0,600;0,700;1,400&family=Sofia+Sans+Condensed:ital,wght@0,600;0,700;1,700&family=Sofia+Sans+Extra+Condensed:wght@700;800&display=swap" rel="stylesheet">
 <style>
-/* Plan: a nautical chart you can read at dawn. Pale shallow-water ground, white "deep water" panels, chart-magenta notes,
-   break names in slanted type the way charts letter water features. One column, phone first, three views. */
-:root{--water:#e4eff3;--deep:#fff;--ink:#0f232e;--soft:#4a6370;--line:#c2d4db;--buff:#f1e5b0;--mark:#a50f69;
-  --good:#2a973c;--mid:#cf9413;--low:#c5553c;
-  --r-flat:#93a1aa;--r-poor:#7b8d99;--r-poorfair:#5c84a2;--r-fair:#2684ab;--r-fairgood:#12917d;--r-good:#2a973c;--r-firing:#db6200;
-  --d0:#9bcce1;--d1:#b6daea;--d2:#cde6f0;--d3:#e0f0f5;--d4:#eff7fa;--d5:#ffffff;--land:#f1e5b0;--contour:#7ea8ba;
+/* Plan: a night chart of the home coast. Deep-water ground, lit shallows, a bright shoreline, chart-magenta marks.
+   The coast map is the first thing on screen; break names are slanted the way charts letter water features. */
+:root{color-scheme:dark;--water:#071a26;--deep:#0d2836;--ink:#eaf4f6;--soft:#8fb0bd;--line:#1c4052;--buff:#173a4b;--mark:#ff6fb5;
+  --good:#35b558;--mid:#e3a82b;--low:#e2684c;
+  --r-flat:#506773;--r-poor:#5d7785;--r-poorfair:#4c7ea3;--r-fair:#2a94c0;--r-fairgood:#16a892;--r-good:#33ab4b;--r-firing:#f07a17;
+  --d0:#2b88a8;--d1:#206f8d;--d2:#185a75;--d3:#12475e;--d4:#0d3648;--d5:#08222f;--land:#1a282d;--contour:#0a2c3b;
   --f-num:"Sofia Sans Extra Condensed","Arial Narrow",sans-serif;--f-name:"Sofia Sans Condensed","Arial Narrow",sans-serif;--f-body:"Sofia Sans",system-ui,sans-serif}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--water:#09171e;--deep:#10232d;--ink:#e2edf1;--soft:#90a9b5;--line:#24404d;--buff:#3a3820;--mark:#ff74c0;
-  --good:#33a847;--mid:#e0a526;--low:#de6a50;
-  --d0:#2f7694;--d1:#265f79;--d2:#1e4c62;--d3:#173c4e;--d4:#122f3d;--d5:#0c212b;--land:#3a3820;--contour:#4a7d93;
-  --r-flat:#5d6c75;--r-poor:#647682;--r-poorfair:#4f7896;--r-fair:#2d8fb8;--r-fairgood:#17a08a;--r-good:#33a847;--r-firing:#ee7411}}
-:root[data-theme="dark"]{color-scheme:dark;--water:#09171e;--deep:#10232d;--ink:#e2edf1;--soft:#90a9b5;--line:#24404d;--buff:#3a3820;--mark:#ff74c0;
-  --good:#33a847;--mid:#e0a526;--low:#de6a50;
-  --d0:#2f7694;--d1:#265f79;--d2:#1e4c62;--d3:#173c4e;--d4:#122f3d;--d5:#0c212b;--land:#3a3820;--contour:#4a7d93;
-  --r-flat:#5d6c75;--r-poor:#647682;--r-poorfair:#4f7896;--r-fair:#2d8fb8;--r-fairgood:#17a08a;--r-good:#33a847;--r-firing:#ee7411}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--water);color:var(--ink);font:400 16px/1.45 var(--f-body);font-variant-numeric:tabular-nums}
-main{max-width:560px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(56px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));display:flex;flex-direction:column;gap:18px}
+main{max-width:560px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(104px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));display:flex;flex-direction:column;gap:18px}
 h1,h2,h3,h4,p,dl,dd,ol,ul,figure{margin:0;padding:0}
-h2{font:700 13px/1.2 var(--f-body);letter-spacing:.09em;text-transform:uppercase;color:var(--soft)}
+h2{font:700 16px/1.2 var(--f-body);color:var(--ink)}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left}
 :focus-visible{outline:2px solid var(--mark);outline-offset:2px}
 [hidden]{display:none!important}
-.panel{background:var(--deep);border:1px solid var(--line);border-radius:10px}
+.panel{background:var(--deep);border:1px solid var(--line);border-radius:12px}
 .view{display:flex;flex-direction:column;gap:20px}
 .sect{display:flex;flex-direction:column;gap:10px}
 .sect>.hd{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
@@ -63,26 +54,26 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 
 <style>
 .mast{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
-.mast h1{font:800 38px/.9 var(--f-num);letter-spacing:.01em;text-transform:uppercase}
-.mast .kicker{font:700 12px/1.2 var(--f-body);letter-spacing:.09em;text-transform:uppercase;color:var(--mark);margin-bottom:6px}
+.mast h1{font:800 34px/.9 var(--f-num);letter-spacing:.01em;text-transform:uppercase}
+.mast .kicker{font:600 14px/1.2 var(--f-body);color:var(--soft);margin-top:6px}
 .mast .stamp{text-align:right;font-size:13px;line-height:1.3;color:var(--soft);white-space:nowrap}
 .mast .stamp b{display:block;color:var(--ink);font-weight:600}
-.tabs{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:10px;background:var(--deep);padding:3px;gap:3px}
-.tabs button{text-align:center;padding:9px 8px;border-radius:7px;font-weight:700;font-size:15px;color:var(--soft)}
-.tabs button[aria-selected="true"]{background:var(--ink);color:var(--deep)}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:8px max(16px,calc(50% - 264px)) calc(8px + env(safe-area-inset-bottom));background:rgba(7,26,38,.9);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-top:1px solid var(--line)}
+.tabs button{text-align:center;padding:11px 8px;border-radius:10px;font-weight:700;font-size:15px;color:var(--soft)}
+.tabs button[aria-selected="true"]{background:var(--deep);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
 .banner{display:none;padding:10px 12px;border-radius:8px;background:var(--buff);font-size:14px}
 .banner.on{display:block}
 </style>
 <header class="mast">
   <div>
-    <p class="kicker">San Diego County, shortboard</p>
     <h1>Surf picker</h1>
+    <p class="kicker">Mission Beach to La Jolla</p>
   </div>
   <p class="stamp"><b id="water"></b><span id="updated">Loading forecast</span></p>
 </header>
 <nav class="tabs" role="tablist" aria-label="Views">
-  <button type="button" role="tab" id="tab-report" aria-selected="true">Daily report</button>
-  <button type="button" role="tab" id="tab-breaks" aria-selected="false">Break guide</button>
+  <button type="button" role="tab" id="tab-report" aria-selected="true">Report</button>
+  <button type="button" role="tab" id="tab-breaks" aria-selected="false">Breaks</button>
 </nav>
 <p class="banner" id="banner" role="status"></p>
 
@@ -91,14 +82,44 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 
 <style>
 .call{padding:16px 14px;display:flex;flex-direction:column;gap:12px;border-left:5px solid var(--r,var(--line))}
-.call .eyebrow{font:700 12px/1.2 var(--f-body);letter-spacing:.09em;text-transform:uppercase;color:var(--mark)}
+.call .eyebrow{font:600 13.5px/1.2 var(--f-body);color:var(--mark)}
 .call h3{font:700 27px/1.08 var(--f-name);text-wrap:balance}
 .call h3 i{font-style:italic}
-.brief{display:grid;grid-template-columns:52px 1fr;gap:8px 12px;font-size:14.5px}
-.brief dt{font:700 11px/1.7 var(--f-body);letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}
+.brief{display:grid;grid-template-columns:46px 1fr;gap:8px 12px;font-size:14.5px}
+.brief dt{color:var(--soft)}
 .brief dd{min-width:0}
 </style>
 <div class="pills" id="days" role="group" aria-label="Day"></div>
+
+<style>
+.coast{display:flex;flex-direction:column;gap:10px}
+.coastmap{position:relative;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:var(--d4);min-height:320px}
+.coastmap canvas{display:block;width:100%;height:auto}
+.coastmap svg{position:absolute;left:0;top:0;pointer-events:none}
+.coastmap svg .lead{stroke:var(--ink);stroke-width:1;opacity:.5}
+.coastmap svg .dot{fill:var(--r);stroke:var(--ink);stroke-width:1.5}
+.pin{position:absolute;display:flex;align-items:center;gap:6px;transform:translateY(-50%);white-space:nowrap;padding:3px 0}
+.pin .nm{font:italic 700 15px/1 var(--f-name);text-shadow:0 1px 2px rgba(4,16,24,.95),0 0 9px rgba(4,16,24,.9)}
+.pin .chip{min-width:30px;font-size:17px;padding:3px 5px;border-radius:5px}
+.pin.top .nm{font-size:18px}
+.pin.top .chip{font-size:20px;box-shadow:0 0 0 2px var(--ink)}
+.hud{position:absolute;left:12px;top:11px;display:flex;flex-direction:column;gap:3px;pointer-events:none;text-shadow:0 1px 2px rgba(4,16,24,.95),0 0 9px rgba(4,16,24,.9)}
+.hud b{font:800 30px/1 var(--f-num);text-transform:uppercase;margin-bottom:3px}
+.hud span{font-size:13px}
+.hud span i{font-style:normal;color:var(--soft)}
+.mapnote{font-size:12.5px;color:var(--soft)}
+</style>
+<section class="coast" aria-label="Home coast map">
+  <div class="pills quiet" id="slotchips" role="group" aria-label="Time of day"></div>
+  <div class="coastmap" id="coastmap">
+    <canvas id="coastcv" role="img" aria-label="Seafloor chart of the coast from Mission Beach to Blacks, north up, with each break's score."></canvas>
+    <svg id="coastsvg" aria-hidden="true"></svg>
+    <div id="pins"></div>
+    <div class="hud" id="hud"></div>
+  </div>
+  <p class="mapnote">Scores are for a shortboard at the time shown. Tap a break for the reasons. Solid arrow is swell, dashed arrow is wind.</p>
+</section>
+
 <section class="panel call" id="call" aria-live="polite"><p class="eyebrow">Daily report</p><p class="empty" style="padding:0">Waiting for forecast data.</p></section>
 
 <style>
@@ -107,10 +128,10 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .card{flex:0 0 88%;min-width:0;scroll-snap-align:center;padding:14px 14px 8px;display:flex;flex-direction:column;gap:10px}
 .card .top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 .card .time{font:800 36px/.95 var(--f-num);text-transform:uppercase}
-.card .part{font:700 12px/1.2 var(--f-body);letter-spacing:.09em;text-transform:uppercase;color:var(--soft)}
+.card .part{font:600 13.5px/1.2 var(--f-body);color:var(--soft)}
 .trio{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:9px 0}
 .trio div{min-width:0}
-.trio dt{font:700 10.5px/1.2 var(--f-body);letter-spacing:.09em;text-transform:uppercase;color:var(--soft)}
+.trio dt{font:400 12.5px/1.2 var(--f-body);color:var(--soft)}
 .trio dd{font:700 19px/1.05 var(--f-name);margin-top:2px}
 .trio dd small{display:block;font:400 12px/1.25 var(--f-body);color:var(--soft);margin-top:2px}
 .top3{display:flex;flex-direction:column}
@@ -126,7 +147,6 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 </style>
 <section class="sect" aria-labelledby="deck-h">
   <div class="hd"><h2 id="deck-h">Through the day</h2><span>Swipe for other times</span></div>
-  <div class="pills quiet" id="slotchips" role="group" aria-label="Time of day"></div>
   <div class="deck" id="deck" tabindex="0" aria-label="Report cards by time of day"></div>
   <div class="decknav"><button type="button" id="prev">Earlier</button><button type="button" id="next">Later</button></div>
 </section>
@@ -185,7 +205,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .gcard{padding:13px 14px;display:flex;flex-direction:column;gap:9px;width:100%}
 .gcard .gh{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
 .gcard h3{font:italic 700 24px/1.05 var(--f-name)}
-.gcard .ty{font:700 11px/1.2 var(--f-body);letter-spacing:.08em;text-transform:uppercase;color:var(--mark);white-space:nowrap}
+.gcard .ty{font:600 13px/1.2 var(--f-body);color:var(--soft);white-space:nowrap}
 .recipe{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:14px}
 .recipe dt{color:var(--soft)}
 .recipe dd{font-weight:600;min-width:0}
@@ -211,7 +231,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .hero .sub{color:var(--soft);font-size:14px;margin-top:4px}
 .scorebox{flex:0 0 auto;min-width:74px;text-align:center;background:var(--r,var(--r-flat));color:#fff;border-radius:8px;padding:6px 8px 7px}
 .scorebox b{display:block;font:800 44px/.9 var(--f-num)}
-.scorebox span{display:block;font:700 11px/1.15 var(--f-body);letter-spacing:.05em;text-transform:uppercase;margin-top:3px}
+.scorebox span{display:block;font:700 12.5px/1.15 var(--f-body);margin-top:3px}
 .verdict{font-size:15.5px}
 .verdict .bad{color:var(--soft)}
 .chips{display:flex;flex-wrap:wrap;gap:6px;font-size:13px}
@@ -221,8 +241,8 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .factor{padding:13px 14px;border-bottom:1px solid var(--line);border-left:5px solid var(--l);display:flex;flex-direction:column;gap:5px}
 .factor:first-child{border-top-left-radius:9px}.factor:last-child{border-bottom:0;border-bottom-left-radius:9px}
 .factor .fh{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
-.factor h4{font:700 12px/1.2 var(--f-body);letter-spacing:.09em;text-transform:uppercase;color:var(--soft)}
-.factor .tag{font:700 11px/1 var(--f-body);letter-spacing:.06em;text-transform:uppercase;color:var(--l);white-space:nowrap}
+.factor h4{font:600 13.5px/1.2 var(--f-body);color:var(--soft)}
+.factor .tag{font:700 13px/1 var(--f-body);color:var(--l);white-space:nowrap}
 .factor .read{font:700 22px/1.1 var(--f-name)}
 .factor p{font-size:14.5px}
 .factor .wants{font-size:13px;color:var(--soft)}
@@ -265,11 +285,15 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
   var E = self.SurfEngine, TZ = "America/Los_Angeles";
   var cfg = null, data = {}, days = [], bathy = {}, bathyState = "wait", baseCache = {};
   var TYPE = { beach: "Beach break", reef: "Reef break", point: "Point break" };
-  var AREAS = [["all", "All areas"], ["south", "IB to OB"], ["central", "Mission to Blacks"], ["north", "North County"]];
+  var AREAS = [["central", "Home coast"], ["south", "IB to OB"], ["north", "North County"], ["all", "All San Diego"]];
+  var AREA_NAME = { central: "Home coast", south: "IB to OB", north: "North County", all: "All San Diego" };
+  function typeName(sp) { return sp.label || TYPE[sp.type]; }
+  function scopeCfg() { return state.area === "all" ? cfg : { spots: cfg.spots.filter(function (sp) { return sp.area === state.area; }) }; }
+  var coast = null;
   var KINDS = [["all", "All types"], ["beach", "Beach breaks"], ["reef", "Reef breaks"], ["point", "Point breaks"]];
   var FKEYS = ["size", "dir", "period", "wind", "tide"];
   var BAND_LABEL = ["0\u201310 ft", "10\u201320", "20\u201340", "40\u201380", "80\u2013200", "200+"];
-  var state = { view: "report", day: 0, slot: 0, follow: true, area: "all", kind: "all", spot: null, from: "report", scrollY: 0 };
+  var state = { view: "report", day: 0, slot: 0, follow: true, area: "central", kind: "all", spot: null, from: "report", scrollY: 0 };
   var $ = function (id) { return document.getElementById(id); };
 
   /* ---------- helpers ---------- */
@@ -342,7 +366,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
   function T() { return D().slots[state.slot].t; }
   function whenLabel() { var s = D().slots[state.slot]; return D().label + (s.now ? ", now" : " " + s.label); }
   var rankMemo = {};
-  function ranked(t) { return rankMemo[t] || (rankMemo[t] = E.rankAt(cfg, data, t)); }
+  function ranked(t) { var k = t + "|" + state.area; return rankMemo[k] || (rankMemo[k] = E.rankAt(scopeCfg(), data, t)); }
   function result(sp, t) { return E.scoreSpot(sp, E.conditionsAt(data, sp, t)); }
   function shortWhy(r) {
     var g = r.why.good.slice(0, 2), b = r.why.bad.slice(0, 2), out = "";
@@ -365,10 +389,10 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
   function wetsuit(f) { return f >= 72 ? "Trunks or a spring suit." : (f >= 66 ? "Spring suit or a 2 mm top." : (f >= 61 ? "3/2 full suit." : (f >= 56 ? "4/3 full suit." : "4/3 full suit and booties."))); }
   function renderCall() {
     var box = $("call"), d = D(), first = d.slots[0].t, last = d.slots[d.slots.length - 1].t, mid = (first + last) / 2;
-    var wins = E.bestWindows(cfg, data, d.light.rise + 3600, d.today ? nowS() : null), top = wins[0];
+    var wins = E.bestWindows(scopeCfg(), data, d.light.rise + 3600, d.today ? nowS() : null), top = wins[0];
     box.textContent = "";
     box.className = "panel call" + (top ? " r-" + top.peak.rating.key : "");
-    box.appendChild(el("p", { class: "eyebrow", text: "Daily report, " + d.long }));
+    box.appendChild(el("p", { class: "eyebrow", text: AREA_NAME[state.area] + ", " + d.long }));
     if (top && top.peak.score >= 30) {
       var toDark = top.to >= d.light.last - 1900;
       box.appendChild(el("h3", null, ["Best bet: ", el("i", { text: top.spot.name }), ", " + hmS(top.from) + " to " + (toDark ? "dark" : hmS(top.to)) + ". " + top.peak.rating.label + ", " + top.peak.score + "."]));
@@ -382,7 +406,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
       if (sw[1] && sw[1].e >= 0.3 * sw[0].e) txt += " Second swell from " + E.dirLabel(sw[1].dir) + " at " + Math.round(sw[1].tp) + " s.";
     }
     var a = 0, b = 0, n = 0;
-    cfg.spots.forEach(function (sp) { var x = E.conditionsAt(data, sp, first).hs, y = E.conditionsAt(data, sp, last).hs; if (x != null && y != null) { a += x; b += y; n++; } });
+    scopeCfg().spots.forEach(function (sp) { var x = E.conditionsAt(data, sp, first).hs, y = E.conditionsAt(data, sp, last).hs; if (x != null && y != null) { a += x; b += y; n++; } });
     if (n) txt += (txt ? " " : "") + "Surf " + (b / a > 1.15 ? "builds" : (b / a < 0.87 ? "eases" : "holds steady")) + " through the day.";
     row("Swell", txt);
     /* wind, read for a west-facing beach in the La Jolla zone */
@@ -452,7 +476,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
     state.slot = i; state.follow = !!d.slots[i].now;
     Array.prototype.forEach.call($("slotchips").children, function (b, k) { b.setAttribute("aria-pressed", String(k === i)); });
     navState(); if (scroll) centerCard(true);
-    renderList();
+    renderList(); renderPins();
   }
   var raf = 0;
   $("deck").addEventListener("scroll", function () {
@@ -488,7 +512,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
     rs.forEach(function (r, i) {
       var b = el("button", { type: "button", class: "row r-" + r.rating.key, "data-spot": r.spot.id }, [
         el("span", { class: "rk", text: String(i + 1) }),
-        el("span", { class: "nm" }, [r.spot.name, el("small", { text: TYPE[r.spot.type] + ", " + range(r.face[0], r.face[1]) + ". " + shortWhy(r) })]),
+        el("span", { class: "nm" }, [r.spot.name, el("small", { text: typeName(r.spot) + ", " + range(r.face[0], r.face[1]) + ". " + shortWhy(r) })]),
         fingerprint(r),
         el("span", { class: "chip", text: String(r.score) })
       ]);
@@ -497,13 +521,13 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
     });
     lastRows = rs.map(function (r, i) {
       var c = r.cond;
-      return { Rank: String(i + 1), Break: r.spot.name, Type: TYPE[r.spot.type], Score: String(r.score), Rating: r.rating.label, Surf: range(r.face[0], r.face[1]),
+      return { Rank: String(i + 1), Break: r.spot.name, Type: typeName(r.spot), Score: String(r.score), Rating: r.rating.label, Surf: range(r.face[0], r.face[1]),
         Period: Math.round(c.tp) + " s", Wind: c.wspd == null ? "" : Math.round(c.wspd) + " kt " + E.compass(c.wdir) + ", " + r.wind.label,
         Tide: c.tide == null ? "" : c.tide.toFixed(1) + " ft", Why: r.why.good.join(", "), "Held back by": r.why.bad.join(", ") };
     });
   }
   function renderFilters() {
-    function setA(v) { state.area = v; renderFilters(); state.view === "breaks" ? renderGuide() : renderList(); }
+    function setA(v) { state.area = v; renderFilters(); state.view === "breaks" ? renderGuide() : renderReport(); }
     function setK(v) { state.kind = v; renderFilters(); state.view === "breaks" ? renderGuide() : renderList(); }
     pills($("f-area"), AREAS, state.area, setA); pills($("f-kind"), KINDS, state.kind, setK);
     pills($("g-area"), AREAS, state.area, setA); pills($("g-kind"), KINDS, state.kind, setK);
@@ -531,8 +555,73 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
       state.slot = best; if (days[i].slots[best].now) state.follow = true;
       renderReport();
     });
-    renderCall(); renderDeck(); renderList(); renderBuoys();
+    renderMap(); renderCall(); renderDeck(); renderList(); renderBuoys();
   }
+
+  /* ---------- home coast map ---------- */
+  function renderMap() {
+    if (!coast) return;
+    var cv = $("coastcv");
+    if (!coast.base) {
+      var Wp = 720, Hp = Math.round(720 * coast.ny / coast.nx);
+      coast.base = paintBands(decodeGrid(coast), coast.nx, coast.ny, Wp, Hp);
+      cv.width = Wp; cv.height = Hp; cv.getContext("2d").drawImage(coast.base, 0, 0);
+      $("coastmap").style.minHeight = "0";
+    }
+    renderPins();
+  }
+  function renderPins() {
+    if (!coast || !coast.base || !cfg || !days.length) return;
+    var box = $("coastmap"), w = box.clientWidth, h = w * coast.ny / coast.nx, bb = coast.bbox, t = T(), i;
+    if (!w) return;
+    var items = cfg.spots.filter(function (sp) { return sp.area === "central"; }).map(function (sp) {
+      var lu = (bathy[sp.id] && bathy[sp.id].lineup) || [sp.lat, sp.lon];
+      return { sp: sp, r: result(sp, t), x: (lu[1] - bb[0]) / (bb[2] - bb[0]) * w, y: (bb[3] - lu[0]) / (bb[3] - bb[1]) * h };
+    }).filter(function (o) { return o.r; });
+    items.sort(function (a, b) { return a.y - b.y; });
+    var gap = 29, best = 0;
+    items.forEach(function (o, k) { o.ly = k ? Math.max(o.y, items[k - 1].ly + gap) : Math.max(o.y, 18); best = Math.max(best, o.r.score); });
+    if (items.length) {
+      var over = items[items.length - 1].ly - (h - 16);
+      if (over > 0) { items[items.length - 1].ly -= over; for (i = items.length - 2; i >= 0; i--) items[i].ly = Math.min(items[i].ly, items[i + 1].ly - gap); }
+    }
+    var pins = $("pins"), g = $("coastsvg");
+    pins.textContent = ""; g.textContent = "";
+    g.setAttribute("width", w); g.setAttribute("height", h); g.setAttribute("viewBox", "0 0 " + w + " " + h);
+    var topDone = false;
+    items.forEach(function (o) {
+      var rx = Math.max(o.x - 15, 132), isTop = !topDone && o.r.score === best && best >= 30;
+      if (isTop) topDone = true;
+      g.appendChild(svg("line", { class: "lead", x1: rx + 2, y1: o.ly, x2: o.x, y2: o.y }));
+      g.appendChild(svg("circle", { class: "dot r-" + o.r.rating.key, cx: o.x, cy: o.y, r: isTop ? 5 : 3.5 }));
+      var b = el("button", { type: "button", class: "pin r-" + o.r.rating.key + (isTop ? " top" : ""), style: "right:" + (w - rx).toFixed(1) + "px;top:" + o.ly.toFixed(1) + "px",
+        "aria-label": o.sp.name + ", " + o.r.score + ", " + o.r.rating.label }, [el("span", { class: "nm", text: o.sp.name }), el("span", { class: "chip", text: String(o.r.score) })]);
+      b.addEventListener("click", function () { openSpot(o.sp.id); });
+      pins.appendChild(b);
+    });
+    /* swell and wind arrows, lower left over open water */
+    var c0 = E.conditionsAt(data, cfg.spots[0], t), sw = (c0.swells || [])[0], ref = { faces: 265, zone: "lj", kelp: 0 }, wc = E.conditionsAt(data, ref, t);
+    var cx = 46, cy = h - 54, R = 30;
+    function arrow(from, color, width, dash) {
+      var a = from * Math.PI / 180, sx = cx + Math.sin(a) * R, sy = cy - Math.cos(a) * R, ex = cx - Math.sin(a) * R, ey = cy + Math.cos(a) * R, ux = -Math.sin(a), uy = Math.cos(a), hd = 8;
+      var ln = svg("line", { x1: sx, y1: sy, x2: ex - ux * hd, y2: ey - uy * hd, stroke: color, "stroke-width": width, "stroke-linecap": "round" });
+      if (dash) ln.setAttribute("stroke-dasharray", dash);
+      g.appendChild(ln);
+      g.appendChild(svg("path", { fill: color, d: "M" + ex + " " + ey + " L" + (ex - ux * hd * 1.6 - uy * hd * 0.8) + " " + (ey - uy * hd * 1.6 + ux * hd * 0.8) + " L" + (ex - ux * hd * 1.6 + uy * hd * 0.8) + " " + (ey - uy * hd * 1.6 - ux * hd * 0.8) + " Z" }));
+    }
+    g.appendChild(svg("circle", { cx: cx, cy: cy, r: R + 6, fill: "rgba(4,16,24,.45)", stroke: "var(--line)" }));
+    if (wc.wspd != null && wc.wspd >= 1) arrow(wc.wdir, "var(--mark)", 2, "4 4");
+    if (sw) arrow(sw.dir, "var(--ink)", 3.5);
+    var hud = $("hud"), d = D(), s = d.slots[state.slot], wl = E.windScore(wc.wspd, wc.wdir, ref).label;
+    hud.textContent = "";
+    hud.appendChild(el("b", { text: s.now ? "Now, " + hm(s.t) : d.label + " " + s.label }));
+    function line(k, v) { hud.appendChild(el("span", null, [el("i", { text: k + " " }), v])); }
+    if (sw) line("Swell", E.compass(sw.dir) + " " + Math.round(sw.dir) + "\u00b0 at " + Math.round(sw.tp) + " s");
+    if (wc.wspd != null) line("Wind", Math.round(wc.wspd) + " kt " + E.compass(wc.wdir) + ", " + wl);
+    if (c0.tide != null) line("Tide", c0.tide.toFixed(1) + " ft " + tideWord(c0));
+  }
+  var rsz = 0;
+  addEventListener("resize", function () { clearTimeout(rsz); rsz = setTimeout(function () { if (state.view === "report") renderPins(); }, 150); });
 
   /* ---------- break guide ---------- */
   function renderGuide() {
@@ -543,7 +632,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
       var dl = el("dl", { class: "recipe" });
       E.recipe(sp).forEach(function (kv) { dl.appendChild(el("dt", { text: kv[0] })); dl.appendChild(el("dd", { text: kv[1] })); });
       var b = el("button", { type: "button", class: "panel gcard" }, [
-        el("span", { class: "gh" }, [el("h3", { text: sp.name }), el("span", { class: "ty", text: TYPE[sp.type] })]), dl
+        el("span", { class: "gh" }, [el("h3", { text: sp.name }), el("span", { class: "ty", text: typeName(sp) })]), dl
       ]);
       b.addEventListener("click", function () { openSpot(sp.id); });
       box.appendChild(b);
@@ -639,7 +728,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
         el("div", null, [el("h3", { text: sp.name }), el("p", { class: "sub", text: (sp.sub ? sp.sub + ". " : "") + range(r.face[0], r.face[1]) + ", " + r.body + "." })]),
         el("div", { class: "scorebox" }, [el("b", { text: String(r.score) }), el("span", { text: r.rating.label })])
       ]),
-      el("p", { class: "chips" }, [el("b", { text: TYPE[sp.type] })].concat((sp.makeup || []).map(function (m) { return el("span", { text: m }); })))
+      el("p", { class: "chips" }, [el("b", { text: typeName(sp) })].concat((sp.makeup || []).map(function (m) { return el("span", { text: m }); })))
     ]);
     var v = el("p", { class: "verdict" });
     if (r.why.good.length) v.appendChild(document.createTextNode("Working for it: " + r.why.good.join(", ") + "."));
@@ -679,28 +768,29 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
     b.zz = out; return out;
   }
   var S = 640;
-  function baseMap(b) {
-    var key = b.id + "|" + cssColor("--d0").join(",");
-    if (baseCache[key]) return baseCache[key];
-    var c = document.createElement("canvas"); c.width = c.height = S;
-    var ctx = c.getContext("2d"), img = ctx.createImageData(S, S), px = img.data, z = decodeGrid(b), n = b.n;
+  function paintBands(z, nx, ny, Wp, Hp) {
+    var c = document.createElement("canvas"); c.width = Wp; c.height = Hp;
+    var ctx = c.getContext("2d"), img = ctx.createImageData(Wp, Hp), px = img.data;
     var pal = [0, 1, 2, 3, 4, 5].map(function (i) { return cssColor("--d" + i); });
     pal.push(cssColor("--land"));
-    var line = cssColor("--contour"), shore = cssColor("--ink"), band = new Int8Array(S * S), x, y, k = 0;
-    for (y = 0; y < S; y++) {
-      var gy = E.clamp((y + 0.5) / S * n - 0.5, 0, n - 1.001), i0 = Math.floor(gy), fy = gy - i0;
-      for (x = 0; x < S; x++, k++) {
-        var gx = E.clamp((x + 0.5) / S * n - 0.5, 0, n - 1.001), j0 = Math.floor(gx), fx = gx - j0, o = i0 * n + j0;
-        var v = (z[o] * (1 - fx) + z[o + 1] * fx) * (1 - fy) + (z[o + n] * (1 - fx) + z[o + n + 1] * fx) * fy;
+    var line = cssColor("--contour"), shore = cssColor("--ink"), band = new Int8Array(Wp * Hp), x, y, k = 0;
+    for (y = 0; y < Hp; y++) {
+      var gy = E.clamp((y + 0.5) / Hp * ny - 0.5, 0, ny - 1.001), i0 = Math.floor(gy), fy = gy - i0;
+      for (x = 0; x < Wp; x++, k++) {
+        var gx = E.clamp((x + 0.5) / Wp * nx - 0.5, 0, nx - 1.001), j0 = Math.floor(gx), fx = gx - j0, o = i0 * nx + j0;
+        var v = (z[o] * (1 - fx) + z[o + 1] * fx) * (1 - fy) + (z[o + nx] * (1 - fx) + z[o + nx + 1] * fx) * fy;
         var f = -v * 3.28084, bi = v >= 0 ? 6 : (f < 10 ? 0 : f < 20 ? 1 : f < 40 ? 2 : f < 80 ? 3 : f < 200 ? 4 : 5);
         band[k] = bi;
-        var edge = (x > 0 && band[k - 1] !== bi) || (y > 0 && band[k - S] !== bi);
-        var col = edge ? ((bi === 6 || (x > 0 && band[k - 1] === 6) || (y > 0 && band[k - S] === 6)) ? shore : line) : pal[bi];
+        var edge = (x > 0 && band[k - 1] !== bi) || (y > 0 && band[k - Wp] !== bi);
+        var col = edge ? ((bi === 6 || (x > 0 && band[k - 1] === 6) || (y > 0 && band[k - Wp] === 6)) ? shore : line) : pal[bi];
         px[4 * k] = col[0]; px[4 * k + 1] = col[1]; px[4 * k + 2] = col[2]; px[4 * k + 3] = 255;
       }
     }
     ctx.putImageData(img, 0, 0);
-    baseCache[key] = c; return c;
+    return c;
+  }
+  function baseMap(b) {
+    return baseCache[b.id] || (baseCache[b.id] = paintBands(decodeGrid(b), b.n, b.n, S, S));
   }
   function drawSea(cv, sp, b, cond) {
     var ctx = cv.getContext("2d"), bb = b.bbox;
@@ -770,7 +860,6 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
   }
   $("tab-report").addEventListener("click", function () { state.view = "report"; show(); });
   $("tab-breaks").addEventListener("click", function () { state.view = "breaks"; show(); });
-  addEventListener("claude:export", function (e) { try { e.detail.setRows("#list", lastRows); } catch (err) { /* export unavailable */ } });
   setInterval(function () { if (state.follow && !document.hidden && state.view === "report") show(); }, 5 * 60 * 1000);
 
   /* ---------- data ---------- */
@@ -782,8 +871,9 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
     fetch("spots.json").then(function (r) { return r.json(); }).then(function (j) { cfg = j; show(); })
       .catch(function () { fail("Could not load the break profiles. Reload the page."); });
     fetch("bathy.json").then(function (r) { return r.json(); }).then(function (rows) {
-      rows.forEach(function (b) { bathy[b.id] = b; }); bathyState = "ok"; if (state.view === "spot") show();
+      rows.forEach(function (b) { bathy[b.id] = b; }); bathyState = "ok"; if (state.view === "spot") show(); else renderPins();
     }).catch(function () { bathyState = "fail"; if (state.view === "spot") show(); });
+    fetch("coast.json").then(function (r) { return r.json(); }).then(function (j) { coast = j; if (state.view === "report" && days.length) renderMap(); }).catch(function () { $("coastmap").style.display = "none"; });
     loadData();
     setInterval(function () { if (!document.hidden) loadData(); }, 15 * 60 * 1000);
     document.addEventListener("visibilitychange", function () { if (!document.hidden && Date.now() - lastLoad > 10 * 60 * 1000) loadData(); });

@@ -185,7 +185,7 @@
     var out = {
       id: spot.id, score: Math.round(score), face: [lo, hi], faceMid: f, body: bodyScale(f),
       subs: { size: sz, dir: dr ? dr.s : null, period: pd, wind: wn.s, tide: td }, wind: wn, dir: dr, theta: theta,
-      cond: c, teff: teff, ratio: ratio, rating: rating(score, f)
+      cond: c, teff: teff, ratio: ratio, rating: rating(Math.round(score), f)
     };
     out.why = explain(spot, out);
     return out;
